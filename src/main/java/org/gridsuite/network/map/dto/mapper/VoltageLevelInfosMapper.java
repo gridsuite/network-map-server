@@ -70,6 +70,7 @@ public final class VoltageLevelInfosMapper {
                 .highVoltageLimit(Double.isNaN(voltageLevel.getHighVoltageLimit()) ? null : voltageLevel.getHighVoltageLimit())
                 .properties(getProperties(voltageLevel))
                 .identifiableShortCircuit(ExtensionUtils.toIdentifiableShortCircuit(voltageLevel))
+                .invalidityType(ExtensionUtils.toVoltageLevelInvalidityType(voltageLevel))
                 .build();
         if (voltageLevel.getTopologyKind().equals(TopologyKind.NODE_BREAKER)) {
             TopologyInfos topologyInfos = getVoltageLevelBusBarSectionsInfos(voltageLevel);
