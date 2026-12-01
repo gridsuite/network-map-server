@@ -84,7 +84,8 @@
     "id": "VLGEN6",
     "topologyKind": "BUS_BREAKER",
     "substationId": "P6",
-    "nominalV": 24.0
+    "nominalV": 24.0,
+    "invalidityType": "NOT_FULLY_DESCRIBED"
   },
   {
     "id": "VLGEN7",
