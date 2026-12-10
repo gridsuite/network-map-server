@@ -9,6 +9,7 @@ package org.gridsuite.network.map.dto.definition.voltagelevel;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.powsybl.iidm.network.SwitchKind;
 import com.powsybl.iidm.network.TopologyKind;
+import com.rte_france.powsybl.iidm.network.extensions.api.VoltageLevelInvalidity;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
@@ -54,4 +55,7 @@ public class VoltageLevelFormInfos extends ElementInfosWithProperties {
 
     @JsonInclude(JsonInclude.Include.NON_ABSENT)
     private Optional<IdentifiableShortCircuitInfos> identifiableShortCircuit;
+
+    @JsonInclude(JsonInclude.Include.NON_ABSENT)
+    private Optional<VoltageLevelInvalidity.InvalidityType> invalidityType;
 }

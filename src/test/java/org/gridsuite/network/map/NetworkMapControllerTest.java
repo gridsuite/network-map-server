@@ -6,6 +6,7 @@
  */
 package org.gridsuite.network.map;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.io.ByteStreams;
 import com.powsybl.commons.PowsyblException;
@@ -17,12 +18,16 @@ import com.powsybl.iidm.network.test.NetworkTest1Factory;
 import com.powsybl.network.store.client.NetworkStoreService;
 import com.powsybl.network.store.client.PreloadingStrategy;
 import com.powsybl.network.store.iidm.impl.NetworkFactoryImpl;
+import com.rte_france.powsybl.iidm.network.extensions.api.VoltageLevelInvalidity;
 import org.gridsuite.network.map.dto.ElementInfos.InfoType;
 import org.gridsuite.network.map.dto.ElementType;
+import org.gridsuite.network.map.dto.utils.ExtensionUtils;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
@@ -38,15 +43,13 @@ import org.springframework.util.LinkedMultiValueMap;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_BUS_ID_TO_ICC_VALUES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -96,9 +99,12 @@ public class NetworkMapControllerTest {
 
     private Network network;
 
+    private MockedStatic<ExtensionUtils> extensionUtilsMock;
+
     @SuppressWarnings("checkstyle:MethodLength")
     @BeforeEach
     void setUp() {
+        extensionUtilsMock = Mockito.mockStatic(ExtensionUtils.class, Mockito.CALLS_REAL_METHODS);
         network = EurostagTutorialExample1Factory.createWithMoreGenerators(new NetworkFactoryImpl());
         Line l1 = network.getLine("NHV1_NHV2_1");
         l1.getTerminal1().setP(1.1)
@@ -554,6 +560,9 @@ public class NetworkMapControllerTest {
                 .setNominalV(24.0)
                 .setTopologyKind(TopologyKind.BUS_BREAKER)
                 .add();
+        // No VoltageLevelInvalidity implementation is available for network-store
+        extensionUtilsMock.when(() -> ExtensionUtils.toVoltageLevelInvalidityType(argThat(vl -> vl != null && "VLGEN6".equals(vl.getId()))))
+                .thenReturn(Optional.of(VoltageLevelInvalidity.InvalidityType.NOT_FULLY_DESCRIBED));
         vlgen6.getBusBreakerView().newBus()
                 .setId("NGEN6")
                 .add();
@@ -1335,6 +1344,11 @@ public class NetworkMapControllerTest {
         given(networkStoreService.getNetwork(NOT_FOUND_NETWORK_ID, PreloadingStrategy.NONE)).willThrow(new PowsyblException("Network " + NOT_FOUND_NETWORK_ID + " not found"));
         given(networkStoreService.getNetwork(NETWORK_2_UUID, PreloadingStrategy.COLLECTION)).willReturn(network2);
         given(networkStoreService.getNetwork(NETWORK_2_UUID, PreloadingStrategy.NONE)).willReturn(network2);
+    }
+
+    @AfterEach
+    void closeMocks() {
+        extensionUtilsMock.close();
     }
 
     @AfterAll
@@ -2923,5 +2937,45 @@ public class NetworkMapControllerTest {
         succeedingTestForElementsInfos(NETWORK_UUID, null, ElementType.TIE_LINE, InfoType.TAB, null, resourceToString("/tie-lines-tab-data.json"));
         succeedingTestForElementsInfos(NETWORK_UUID, VARIANT_ID, ElementType.TIE_LINE, InfoType.TAB, null, resourceToString("/tie-lines-tab-data.json"));
         succeedingTestForElementInfosInDc(NETWORK_UUID, VARIANT_ID, ElementType.TIE_LINE, InfoType.TAB, "TL1", 0.80, resourceToString("/tie-line-tab-data-dc.json"));
+    }
+
+    private void assertProblemDetailBody(String responseBody, String expectedBusinessErrorCode) throws IOException {
+        JsonNode body = objectMapper.readTree(responseBody);
+        assertEquals(expectedBusinessErrorCode, body.get("businessErrorCode").asText());
+        Assertions.assertTrue(body.has("detail"));
+        Assertions.assertFalse(body.get("detail").asText().isBlank());
+        Assertions.assertTrue(body.has("server"));
+        Assertions.assertFalse(body.get("server").asText().isBlank());
+        Assertions.assertTrue(body.has("timestamp"));
+        Assertions.assertFalse(body.get("timestamp").asText().isBlank());
+    }
+
+    @Test
+    void shouldReturnNetworkNotFoundBusinessErrorCode() throws Exception {
+        String res = mvc.perform(get("/v1/networks/{networkUuid}/countries", NOT_FOUND_NETWORK_ID))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertProblemDetailBody(res, "networkMap.networkNotFound");
+    }
+
+    @Test
+    void shouldReturnVoltageLevelNotFoundBusinessErrorCode() throws Exception {
+        String res = mvc.perform(get("/v1/networks/{networkUuid}/voltage-levels/{voltageLevelId}/buses-or-busbar-sections", NETWORK_UUID, "NOT_EXISTING_VL"))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertProblemDetailBody(res, "networkMap.voltageLevelNotFound");
+    }
+
+    @Test
+    void shouldReturnElementNotFoundBusinessErrorCode() throws Exception {
+        String res = mvc.perform(get("/v1/networks/{networkUuid}/elements/{elementId}", NETWORK_UUID, "NOT_EXISTING_LINE")
+                        .queryParam(QUERY_PARAM_ELEMENT_TYPE, ElementType.LINE.name())
+                        .queryParam(QUERY_PARAM_INFO_TYPE, InfoType.LIST.name()))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertProblemDetailBody(res, "networkMap.elementNotFound");
     }
 }
