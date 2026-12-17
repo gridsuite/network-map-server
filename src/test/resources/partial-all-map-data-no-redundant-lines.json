@@ -506,7 +506,10 @@
       "substationProperties2": {
         "Country": "FR"
       },
-      "operatingStatus": "PLANNED_OUTAGE"
+      "operatingStatus": "PLANNED_OUTAGE",
+      "bus2": {
+        "id": "VLGEN3_0"
+      }
     },
     {
       "id": "LINE3",

@@ -26,11 +26,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_DC_POWERFACTOR;
+import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_BUS;
 import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS;
 import static org.gridsuite.network.map.dto.common.CurrentLimitsData.Applicability.SIDE1;
 import static org.gridsuite.network.map.dto.common.CurrentLimitsData.Applicability.SIDE2;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.handleUnsupportedInfoType;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.mapCountry;
+import static org.gridsuite.network.map.dto.utils.ElementUtils.toBusInfos;
 import static org.gridsuite.network.map.dto.utils.ExtensionUtils.buildQualityInfos;
 
 public sealed class BranchInfosMapper permits LineInfosMapper, TieLineInfosMapper, TwoWindingsTransformerInfosMapper {
@@ -43,8 +45,9 @@ public sealed class BranchInfosMapper permits LineInfosMapper, TieLineInfosMappe
                 .map(Double::valueOf).orElse(null);
         final boolean loadOperationalLimitGroups = Optional.ofNullable(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS))
             .map(Boolean::valueOf).orElse(false);
+        final boolean loadBus = Boolean.parseBoolean(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_BUS));
         return switch (infoTypeParameters.getInfoType()) {
-            case TAB -> toTabInfos(branch, dcPowerFactor, loadOperationalLimitGroups);
+            case TAB -> toTabInfos(branch, dcPowerFactor, loadOperationalLimitGroups, loadBus);
             default -> throw handleUnsupportedInfoType(infoTypeParameters.getInfoType(), "Branch");
         };
     }
@@ -53,7 +56,8 @@ public sealed class BranchInfosMapper permits LineInfosMapper, TieLineInfosMappe
         @NonNull final B builder,
         @NonNull final Branch<?> branch,
         @Nullable final Double dcPowerFactor,
-        final boolean loadOperationalLimitGroups
+        final boolean loadOperationalLimitGroups,
+        final boolean loadBus
     ) {
         /* even if x & r properties are in branch properties doc, it is not in branch getter but each impls... */
         //TODO https://github.com/powsybl/powsybl-core/issues/3521 tagged for release 09/2025
@@ -119,12 +123,15 @@ public sealed class BranchInfosMapper permits LineInfosMapper, TieLineInfosMappe
                 .substationProperties1(terminal1.getVoltageLevel().getSubstation().map(ElementUtils::getProperties).orElse(null))
                 .substationProperties2(terminal2.getVoltageLevel().getSubstation().map(ElementUtils::getProperties).orElse(null))
                 .branchObservability(toBranchObservability(branch))
-                .operatingStatus(ExtensionUtils.toOperatingStatus(branch));
+                .operatingStatus(ExtensionUtils.toOperatingStatus(branch))
+                .bus1(loadBus ? toBusInfos(terminal1.getBusView().getBus()) : null)
+                .bus2(loadBus ? toBusInfos(terminal2.getBusView().getBus()) : null);
     }
 
-    private static BranchTabInfos toTabInfos(@NonNull final Branch<?> branch, @Nullable final Double dcPowerFactor, @NonNull final Boolean loadOperationalLimitGroups) {
+    private static BranchTabInfos toTabInfos(@NonNull final Branch<?> branch, @Nullable final Double dcPowerFactor,
+                                             @NonNull final Boolean loadOperationalLimitGroups, final boolean loadBus) {
         /// Why is {@link BranchTabInfos#builder()} return wildcards in return type {@code BranchTabInfosBuilder<?, ?>}
-        return toTabBuilder((BranchTabInfosBuilder<BranchTabInfos, ?>) BranchTabInfos.builder(), branch, dcPowerFactor, loadOperationalLimitGroups).build();
+        return toTabBuilder((BranchTabInfosBuilder<BranchTabInfos, ?>) BranchTabInfos.builder(), branch, dcPowerFactor, loadOperationalLimitGroups, loadBus).build();
     }
 
     private static List<LimitsProperty> getLimitsProperties(OperationalLimitsGroup group) {

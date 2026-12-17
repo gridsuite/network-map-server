@@ -1743,10 +1743,14 @@ public class NetworkMapControllerTest {
         Map<String, Map<String, String>> body;
         if (withOptionalLoading) {
             body = Map.of(
-                String.valueOf(ElementType.BRANCH), Map.of(QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS, String.valueOf(true)),
+                String.valueOf(ElementType.BRANCH), Map.of(QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS, String.valueOf(true), QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.LINE), Map.of(QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS, String.valueOf(true), QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
-                String.valueOf(ElementType.TWO_WINDINGS_TRANSFORMER), Map.of(QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS, String.valueOf(true)),
+                String.valueOf(ElementType.TWO_WINDINGS_TRANSFORMER), Map.of(QUERY_PARAM_LOAD_OPERATIONAL_LIMIT_GROUPS, String.valueOf(true), QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.GENERATOR), Map.of(QUERY_PARAM_LOAD_REGULATING_TERMINALS, String.valueOf(true), QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
+                String.valueOf(ElementType.BATTERY), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
+                String.valueOf(ElementType.LOAD), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
+                String.valueOf(ElementType.STATIC_VAR_COMPENSATOR), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
+                String.valueOf(ElementType.BUSBAR_SECTION), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.BUS), Map.of(QUERY_PARAM_LOAD_NETWORK_COMPONENTS, String.valueOf(true))
             );
         } else {

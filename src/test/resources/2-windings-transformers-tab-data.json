@@ -172,6 +172,9 @@
     "r": 0.04724999999999999,
     "x": 4.049724365620455,
     "operatingStatus": "PLANNED_OUTAGE",
+    "bus2": {
+      "id": "VLLOAD_0"
+    },
     "ratioTapChanger": {
       "lowTapPosition": 0,
       "tapPosition": 2,
@@ -342,6 +345,12 @@
     "measurementQ2": {
       "value": 53.0,
       "validity": false
+    },
+    "bus1": {
+      "id": "VLGEN_0"
+    },
+    "bus2": {
+      "id": "VLHV1_0"
     },
     "country": "FR",
     "g": 27.0,

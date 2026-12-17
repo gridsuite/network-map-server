@@ -14,6 +14,7 @@ import org.gridsuite.network.map.dto.ElementInfosWithProperties;
 import org.gridsuite.network.map.dto.common.MinMaxReactiveLimitsMapData;
 import org.gridsuite.network.map.dto.common.ReactiveCapabilityCurveMapData;
 import org.gridsuite.network.map.dto.definition.extension.*;
+import org.gridsuite.network.map.dto.definition.topology.BusInfos;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -98,5 +99,8 @@ public class BatteryTabInfos extends ElementInfosWithProperties {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private boolean voltageRegulatorOn;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BusInfos bus;
 
 }
