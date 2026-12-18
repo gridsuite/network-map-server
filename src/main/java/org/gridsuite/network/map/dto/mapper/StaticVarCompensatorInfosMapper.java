@@ -22,6 +22,7 @@ import org.springframework.lang.NonNull;
 
 import java.util.Optional;
 
+import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_BUS;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.*;
 
 /**
@@ -32,8 +33,9 @@ public final class StaticVarCompensatorInfosMapper {
     }
 
     public static ElementInfos toData(Identifiable<?> identifiable, InfoTypeParameters infoTypeParameters) {
+        boolean loadBus = Boolean.parseBoolean(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_BUS));
         return switch (infoTypeParameters.getInfoType()) {
-            case TAB -> toTabInfos(identifiable);
+            case TAB -> toTabInfos(identifiable, loadBus);
             case FORM -> toFormInfos(identifiable);
             case LIST -> ElementInfosMapper.toInfosWithType(identifiable);
             default -> throw handleUnsupportedInfoType(infoTypeParameters.getInfoType(), "StaticVarCompensator");
@@ -69,7 +71,7 @@ public final class StaticVarCompensatorInfosMapper {
         return builder.build();
     }
 
-    private static StaticVarCompensatorTabInfos toTabInfos(Identifiable<?> identifiable) {
+    private static StaticVarCompensatorTabInfos toTabInfos(Identifiable<?> identifiable, boolean loadBus) {
         StaticVarCompensator staticVarCompensator = (StaticVarCompensator) identifiable;
         Terminal terminal = staticVarCompensator.getTerminal();
         StaticVarCompensatorTabInfos.StaticVarCompensatorTabInfosBuilder<?, ?> builder = StaticVarCompensatorTabInfos.builder()
@@ -80,7 +82,8 @@ public final class StaticVarCompensatorInfosMapper {
                 .nominalV(terminal.getVoltageLevel().getNominalV())
                 .country(mapCountry(terminal.getVoltageLevel().getSubstation().orElse(null)))
                 .properties(getProperties(staticVarCompensator))
-                .regulationMode(staticVarCompensator.getRegulationMode());
+                .regulationMode(staticVarCompensator.getRegulationMode())
+                .bus(loadBus ? toBusInfos(terminal.getBusView().getBus()) : null);
 
         if (!Double.isNaN(terminal.getQ())) {
             builder.q(terminal.getQ());

@@ -137,13 +137,11 @@ public final class LineInfosMapper extends BranchInfosMapper {
 
     private static LineTabInfos toTabInfos(Identifiable<?> identifiable, Double dcPowerFactor, boolean loadOperationalLimitGroups, boolean loadLineBus) {
         final Line line = (Line) identifiable;
-        return toTabBuilder((LineTabInfosBuilder<LineTabInfos, ?>) LineTabInfos.builder(), line, dcPowerFactor, loadOperationalLimitGroups)
+        return toTabBuilder((LineTabInfosBuilder<LineTabInfos, ?>) LineTabInfos.builder(), line, dcPowerFactor, loadOperationalLimitGroups, loadLineBus)
                 .g1(line.getG1())
                 .b1(line.getB1())
                 .g2(line.getG2())
                 .b2(line.getB2())
-                .bus1(loadLineBus ? toBusInfos(line.getTerminal1().getBusView().getBus()) : null)
-                .bus2(loadLineBus ? toBusInfos(line.getTerminal2().getBusView().getBus()) : null)
                 .build();
     }
 

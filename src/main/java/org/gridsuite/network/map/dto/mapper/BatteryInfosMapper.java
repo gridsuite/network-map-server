@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_BUS;
 import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_REGULATING_TERMINALS;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.*;
 
@@ -37,8 +38,9 @@ public final class BatteryInfosMapper {
     }
 
     public static ElementInfos toData(Identifiable<?> identifiable, InfoTypeParameters infoTypeParameters) {
+        boolean loadBus = Boolean.parseBoolean(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_BUS));
         return switch (infoTypeParameters.getInfoType()) {
-            case TAB -> toTabInfos(identifiable, isLoadRegulatingTerminals(infoTypeParameters));
+            case TAB -> toTabInfos(identifiable, isLoadRegulatingTerminals(infoTypeParameters), loadBus);
             case FORM -> toFormInfos(identifiable);
             case LIST -> ElementInfosMapper.toInfosWithType(identifiable);
             default -> throw handleUnsupportedInfoType(infoTypeParameters.getInfoType(), "Battery");
@@ -111,7 +113,7 @@ public final class BatteryInfosMapper {
         return builder.build();
     }
 
-    private static BatteryTabInfos toTabInfos(Identifiable<?> identifiable, boolean loadRegulatingTerminals) {
+    private static BatteryTabInfos toTabInfos(Identifiable<?> identifiable, boolean loadRegulatingTerminals, boolean loadBus) {
         Battery battery = (Battery) identifiable;
         Terminal terminal = battery.getTerminal();
         BatteryTabInfos.BatteryTabInfosBuilder<?, ?> builder = BatteryTabInfos.builder()
@@ -128,6 +130,10 @@ public final class BatteryInfosMapper {
             .p(nullIfNan(terminal.getP()))
             .properties(getProperties(battery))
             .q(nullIfNan(terminal.getQ()));
+
+        if (loadBus) {
+            builder.bus(toBusInfos(terminal.getBusView().getBus()));
+        }
 
         VoltageRegulation voltageRegulation = battery.getExtension(VoltageRegulation.class);
         builder.targetV(voltageRegulation != null ? voltageRegulation.getTargetV() : null);

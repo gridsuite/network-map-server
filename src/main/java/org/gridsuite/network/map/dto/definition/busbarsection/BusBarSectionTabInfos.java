@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.experimental.SuperBuilder;
 import org.gridsuite.network.map.dto.ElementInfosWithProperties;
 import org.gridsuite.network.map.dto.definition.extension.MeasurementsInfos;
+import org.gridsuite.network.map.dto.definition.topology.BusInfos;
 
 import java.util.Map;
 import java.util.Optional;
@@ -34,4 +35,7 @@ public class BusBarSectionTabInfos extends ElementInfosWithProperties {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Map<String, String> voltageLevelProperties;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BusInfos bus;
 }

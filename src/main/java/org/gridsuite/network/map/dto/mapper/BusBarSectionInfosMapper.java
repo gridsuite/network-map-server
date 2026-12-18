@@ -17,8 +17,10 @@ import org.gridsuite.network.map.dto.definition.busbarsection.BusBarSectionFormI
 import org.gridsuite.network.map.dto.definition.busbarsection.BusBarSectionTabInfos;
 import org.gridsuite.network.map.dto.utils.ElementUtils;
 
+import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_BUS;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.getProperties;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.handleUnsupportedInfoType;
+import static org.gridsuite.network.map.dto.utils.ElementUtils.toBusInfos;
 import static org.gridsuite.network.map.dto.utils.ExtensionUtils.toMeasurement;
 
 /**
@@ -30,8 +32,9 @@ public final class BusBarSectionInfosMapper {
     }
 
     public static ElementInfos toData(Identifiable<?> identifiable, InfoTypeParameters infoTypeParameters) {
+        boolean loadBus = Boolean.parseBoolean(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_BUS));
         return switch (infoTypeParameters.getInfoType()) {
-            case TAB -> toTabInfos(identifiable);
+            case TAB -> toTabInfos(identifiable, loadBus);
             case FORM -> toFormInfos(identifiable);
             case LIST -> ElementInfosMapper.toListInfos(identifiable);
             case OPERATING_STATUS -> ElementInfosMapper.toInfosWithOperatingStatus(identifiable);
@@ -50,7 +53,7 @@ public final class BusBarSectionInfosMapper {
         return builder.build();
     }
 
-    private static BusBarSectionTabInfos toTabInfos(Identifiable<?> identifiable) {
+    private static BusBarSectionTabInfos toTabInfos(Identifiable<?> identifiable, boolean loadBus) {
         BusbarSection busbarSection = (BusbarSection) identifiable;
         Terminal terminal = busbarSection.getTerminal();
         return BusBarSectionTabInfos.builder()
@@ -62,6 +65,7 @@ public final class BusBarSectionInfosMapper {
             .measurementAngle(toMeasurement(busbarSection, Type.ANGLE, 0))
             .voltageLevelProperties(getProperties(terminal.getVoltageLevel()))
             .substationProperties(terminal.getVoltageLevel().getSubstation().map(ElementUtils::getProperties).orElse(null))
+            .bus(loadBus ? toBusInfos(terminal.getBusView().getBus()) : null)
             .build();
     }
 }

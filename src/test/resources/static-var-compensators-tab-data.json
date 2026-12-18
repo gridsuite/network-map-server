@@ -35,6 +35,9 @@
     },
     "voltageLevelProperties": {
       "Country": "FR"
+    },
+    "bus": {
+      "id": "VLGEN_0"
     }
   },
   {
@@ -52,6 +55,9 @@
     },
     "voltageLevelProperties": {
       "Country": "FR"
+    },
+    "bus": {
+      "id": "VLNEW2_0"
     }
   }
 ]

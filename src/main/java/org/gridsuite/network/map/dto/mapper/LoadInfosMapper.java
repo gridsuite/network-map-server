@@ -18,6 +18,7 @@ import org.gridsuite.network.map.dto.definition.load.LoadTooltipInfos;
 import org.gridsuite.network.map.dto.utils.ElementUtils;
 import org.gridsuite.network.map.dto.utils.ExtensionUtils;
 
+import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_BUS;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.*;
 
 /**
@@ -29,8 +30,9 @@ public final class LoadInfosMapper {
     }
 
     public static ElementInfos toData(Identifiable<?> identifiable, InfoTypeParameters infoTypeParameters) {
+        boolean loadBus = Boolean.parseBoolean(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_BUS));
         return switch (infoTypeParameters.getInfoType()) {
-            case TAB -> toTabInfos(identifiable);
+            case TAB -> toTabInfos(identifiable, loadBus);
             case FORM -> toFormInfos(identifiable);
             case TOOLTIP -> toTooltipInfos(identifiable);
             case LIST -> ElementInfosMapper.toInfosWithType(identifiable);
@@ -78,7 +80,7 @@ public final class LoadInfosMapper {
         return builder.build();
     }
 
-    private static LoadTabInfos toTabInfos(Identifiable<?> identifiable) {
+    private static LoadTabInfos toTabInfos(Identifiable<?> identifiable, boolean loadBus) {
         Load load = (Load) identifiable;
         Terminal terminal = load.getTerminal();
         LoadTabInfos.LoadTabInfosBuilder<?, ?> builder = LoadTabInfos.builder()
@@ -91,7 +93,8 @@ public final class LoadInfosMapper {
                 .country(mapCountry(terminal.getVoltageLevel().getSubstation().orElse(null)))
                 .p0(load.getP0())
                 .properties(getProperties(load))
-                .q0(load.getQ0());
+                .q0(load.getQ0())
+                .bus(loadBus ? toBusInfos(terminal.getBusView().getBus()) : null);
 
         if (!Double.isNaN(terminal.getP())) {
             builder.p(terminal.getP());

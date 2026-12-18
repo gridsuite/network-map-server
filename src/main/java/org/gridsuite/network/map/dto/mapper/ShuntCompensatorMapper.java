@@ -14,6 +14,8 @@ import org.gridsuite.network.map.dto.definition.shuntcompensator.ShuntCompensato
 import org.gridsuite.network.map.dto.definition.shuntcompensator.ShuntCompensatorTabInfos;
 import org.gridsuite.network.map.dto.utils.ElementUtils;
 import org.gridsuite.network.map.dto.utils.ExtensionUtils;
+
+import static org.gridsuite.network.map.dto.InfoTypeParameters.QUERY_PARAM_LOAD_BUS;
 import static org.gridsuite.network.map.dto.utils.ElementUtils.*;
 
 /**
@@ -26,8 +28,9 @@ public final class ShuntCompensatorMapper {
     }
 
     public static ElementInfos toData(Identifiable<?> identifiable, InfoTypeParameters infoTypeParameters) {
+        boolean loadBus = Boolean.parseBoolean(infoTypeParameters.getOptionalParameters().get(QUERY_PARAM_LOAD_BUS));
         return switch (infoTypeParameters.getInfoType()) {
-            case TAB -> toTabInfos(identifiable);
+            case TAB -> toTabInfos(identifiable, loadBus);
             case FORM -> toFormInfos(identifiable);
             case LIST -> ElementInfosMapper.toInfosWithType(identifiable);
             default -> throw handleUnsupportedInfoType(infoTypeParameters.getInfoType(), "ShuntCompensator");
@@ -77,7 +80,7 @@ public final class ShuntCompensatorMapper {
         return builder.build();
     }
 
-    private static ShuntCompensatorTabInfos toTabInfos(Identifiable<?> identifiable) {
+    private static ShuntCompensatorTabInfos toTabInfos(Identifiable<?> identifiable, boolean loadBus) {
         ShuntCompensator shuntCompensator = (ShuntCompensator) identifiable;
 
         Terminal terminal = shuntCompensator.getTerminal();
@@ -92,7 +95,7 @@ public final class ShuntCompensatorMapper {
                 .properties(getProperties(shuntCompensator))
                 .country(mapCountry(terminal.getVoltageLevel().getSubstation().orElse(null)));
 
-        builder.bus(toBusInfos(terminal.getBusView().getBus()));
+        builder.bus(loadBus ? toBusInfos(terminal.getBusView().getBus()) : null);
 
         Double bPerSection = null;
         if (shuntCompensator.getModel() instanceof ShuntCompensatorLinearModel) {
