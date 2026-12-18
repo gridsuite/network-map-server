@@ -12,6 +12,7 @@ import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.BusbarSection;
 import com.powsybl.iidm.network.Load;
 import com.powsybl.iidm.network.Network;
+import com.powsybl.iidm.network.ShuntCompensator;
 import com.powsybl.iidm.network.StaticVarCompensator;
 import com.powsybl.iidm.network.Substation;
 import com.powsybl.iidm.network.TopologyKind;
@@ -24,6 +25,7 @@ import org.gridsuite.network.map.dto.definition.branch.BranchTabInfos;
 import org.gridsuite.network.map.dto.definition.branch.twowindingstransformer.TwoWindingsTransformerTabInfos;
 import org.gridsuite.network.map.dto.definition.busbarsection.BusBarSectionTabInfos;
 import org.gridsuite.network.map.dto.definition.load.LoadTabInfos;
+import org.gridsuite.network.map.dto.definition.shuntcompensator.ShuntCompensatorTabInfos;
 import org.gridsuite.network.map.dto.definition.staticvarcompensator.StaticVarCompensatorTabInfos;
 import org.gridsuite.network.map.dto.definition.topology.BusInfos;
 import org.gridsuite.network.map.dto.utils.ElementUtils;
@@ -104,6 +106,9 @@ class BusInfosMapperTest {
         StaticVarCompensator svc = vl1.newStaticVarCompensator().setId("SVC1").setBus("B1").setConnectableBus("B1")
                 .setBmin(-0.1).setBmax(0.1).setRegulationMode(StaticVarCompensator.RegulationMode.VOLTAGE)
                 .setVoltageSetpoint(225.0).setRegulating(false).add();
+        ShuntCompensator shunt = vl1.newShuntCompensator().setId("SHUNT1")
+                .newLinearModel().setMaximumSectionCount(2).setBPerSection(0.01).add()
+                .setSectionCount(1).setBus("B1").setConnectableBus("B1").add();
 
         VoltageLevel vlNb = substation.newVoltageLevel()
                 .setId("VLNB")
@@ -146,6 +151,15 @@ class BusInfosMapperTest {
         StaticVarCompensatorTabInfos svcWithBus = (StaticVarCompensatorTabInfos) StaticVarCompensatorInfosMapper.toData(svc, withBus);
         assertEquals("VL1_0", svcWithBus.getBus().getId());
         assertNull(((StaticVarCompensatorTabInfos) StaticVarCompensatorInfosMapper.toData(svc, withoutBus)).getBus());
+
+        ShuntCompensatorTabInfos shuntWithBus = (ShuntCompensatorTabInfos) ShuntCompensatorMapper.toData(shunt, withBus);
+        assertEquals("VL1_0", shuntWithBus.getBus().getId());
+        assertEquals(225.0, shuntWithBus.getBus().getV());
+        assertEquals(1.5, shuntWithBus.getBus().getAngle());
+        assertNull(((ShuntCompensatorTabInfos) ShuntCompensatorMapper.toData(shunt, withoutBus)).getBus());
+        assertNull(((ShuntCompensatorTabInfos) ShuntCompensatorMapper.toData(shunt, InfoTypeParameters.TAB)).getBus());
+        shunt.getTerminal().disconnect();
+        assertNull(((ShuntCompensatorTabInfos) ShuntCompensatorMapper.toData(shunt, withBus)).getBus());
 
         BusBarSectionTabInfos bbsWithBus = (BusBarSectionTabInfos) BusBarSectionInfosMapper.toData(bbs, withBus);
         assertEquals("VLNB_0", bbsWithBus.getBus().getId());

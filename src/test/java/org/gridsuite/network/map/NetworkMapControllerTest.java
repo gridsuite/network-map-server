@@ -8,6 +8,7 @@ package org.gridsuite.network.map;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.io.ByteStreams;
 import com.powsybl.commons.PowsyblException;
 import com.powsybl.iidm.network.*;
@@ -1749,6 +1750,7 @@ public class NetworkMapControllerTest {
                 String.valueOf(ElementType.GENERATOR), Map.of(QUERY_PARAM_LOAD_REGULATING_TERMINALS, String.valueOf(true), QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.BATTERY), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.LOAD), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
+                String.valueOf(ElementType.SHUNT_COMPENSATOR), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.STATIC_VAR_COMPENSATOR), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.BUSBAR_SECTION), Map.of(QUERY_PARAM_LOAD_BUS, String.valueOf(true)),
                 String.valueOf(ElementType.BUS), Map.of(QUERY_PARAM_LOAD_NETWORK_COMPONENTS, String.valueOf(true))
@@ -2822,6 +2824,9 @@ public class NetworkMapControllerTest {
         network.getShuntCompensator("SHUNT_VLNB").getTerminal().getBusView().getBus().setV(3.5); // to add a loadflow computed voltage
         succeedingTestForElementsInfos(NETWORK_UUID, null, ElementType.SHUNT_COMPENSATOR, InfoType.TAB, null, resourceToString("/shunt-compensators-tab-data.json"));
         succeedingTestForElementsInfos(NETWORK_UUID, VARIANT_ID, ElementType.SHUNT_COMPENSATOR, InfoType.TAB, null, resourceToString("/shunt-compensators-tab-data-in-variant.json"));
+        JsonNode withoutBus = objectMapper.readTree(resourceToString("/shunt-compensators-tab-data.json"));
+        withoutBus.forEach(shunt -> ((ObjectNode) shunt).remove("bus"));
+        succeedingTestForElementsInfos(NETWORK_UUID, null, ElementType.SHUNT_COMPENSATOR, InfoType.TAB, null, withoutBus.toString(), null, false);
     }
 
     @Test
